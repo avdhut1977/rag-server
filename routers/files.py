@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from database import supabase, s3_client, BUCKET_NAME
 from auth import get_current_user
 import uuid
+from tasks  import  process_document
 
 router = APIRouter(
     tags=["files"]
@@ -105,13 +106,33 @@ async def confirm_file_upload(
             "processing_status": "queued"
         }).eq("s3_key", s3_key).eq("project_id", project_id).eq("clerk_id", clerk_id).execute()
 
-        document = result.data[0]
-
         if not result.data:
             raise HTTPException(status_code=404, detail="Document not found or access denied")
 
+        document = result.data[0]
+        document_id = document["id"]
+
         # Start background preprocessing of the current file with Celery
 
+    
+        task_result = process_document.delay(document_id)
+        task_id = task_result.id
+
+        document = (
+            supabase.table("project_documents")
+            .update(
+                {
+                    "task_id": task_id,
+                }
+            )
+            .eq("id", document_id)
+            .execute()
+        )
+        if not document.data:
+            raise HTTPException(
+                status_code=422,
+                detail="Failed to update project document record with task_id",
+            )
 
 
         # Return JSON 
@@ -156,11 +177,30 @@ async def add_website_url(
         if not result.data:
             raise HTTPException(status_code=500, detail="Failed to create URL record")
 
-        # Start background processing
+        document = result.data[0]
+        document_id = document["id"]
 
+        # Start background preprocessing of the current file with Celery
 
+    
+        task_result = process_document.delay(document_id)
+        task_id = task_result.id
 
-
+        url = (
+            supabase.table("project_documents")
+            .update(
+                {
+                    "task_id": task_id,
+                }
+            )
+            .eq("id", document_id)
+            .execute()
+        )
+        if not url.data:
+            raise HTTPException(
+                status_code=422,
+                detail="Failed to update project document record with task_id",
+            )
 
         return {
             "message": "URL added successfully, processing started", 
