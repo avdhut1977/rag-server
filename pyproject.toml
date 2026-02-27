@@ -20,6 +20,7 @@ dependencies = [
     "langchain-openai (==0.3.28)",
     "unstructured[all-docs] (==0.18.11)",
     "docling (>=2.75.0,<3.0.0)",
+    "scrapingbee (>=2.0.2,<3.0.0)",
 ]
 
 

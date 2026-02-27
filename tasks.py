@@ -5,15 +5,19 @@ from unstructured.partition.pdf import partition_pdf
 from unstructured.partition.docx import partition_docx
 from unstructured.partition.html import partition_html
 
+from unstructured.partition.pptx import partition_pptx
+from unstructured.partition.text import partition_text
+from unstructured.partition.md import partition_md
+
 from unstructured.chunking.title import chunk_by_title
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from langchain_core.messages import HumanMessage
 import os
-#from scrapingbee import ScrapingBeeClient
+from scrapingbee import ScrapingBeeClient
 
 
-#scrapingbee_client = ScrapingBeeClient(api_key=os.getenv('SCRAPINGBEE_API_KEY'))
+scrapingbee_client = ScrapingBeeClient(api_key=os.getenv('SCRAPINGBEE_API_KEY'))
 
 # Initialize LLM for summarization
 #llm = ChatOpenAI(model="gpt-4-turbo", temperature=0)
@@ -129,7 +133,17 @@ def download_and_partition(document_id: str, document: dict):
 
     if source_type == "url":
         # Crawl URL 
-        pass
+        url = document["source_url"] 
+        
+        # Fetch content with ScrapingBee
+        response = scrapingbee_client.get(url)
+        
+        # Save to temp file
+        temp_file = f"C:/Users/avdhu/{document_id}.html"
+        with open(temp_file, 'wb') as f:
+            f.write(response.content)
+        
+        elements = partition_document(temp_file, "html", source_type="url")
 
     else:
         # Handle file processing
